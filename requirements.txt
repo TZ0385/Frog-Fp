@@ -1,4 +1,3 @@
 requests
-argparse
 simplejson
-PyYAML
+pyyaml>=6.0
