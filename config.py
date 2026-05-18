@@ -19,6 +19,22 @@ crawler_timeout = 1000
 #指纹识别线程数
 threads = 200
 
+#是否在单个目标命中第一个指纹后停止继续请求(False保留多指纹覆盖)
+stop_on_first_match = False
+
+#单个目标两次请求之间的固定延迟与随机抖动(s)，默认关闭，降低请求尖峰
+request_delay = 0
+delay_jitter = 0
+
+#单个目标最大指纹请求数，0表示不限制
+max_requests_per_target = 0
+
+#是否随机化指纹请求顺序，默认关闭以保证结果可复现
+randomize_fingerprints = False
+
+#TLS证书校验，默认关闭以兼容自签名服务
+verify_tls = False
+
 #目录fuzz线程数
 fuzz_t = 20
 

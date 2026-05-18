@@ -1,0 +1,8 @@
+name: fp-phpinfo-get
+method: GET
+path: ['/phpinfo.php','/info.php','/test.php']
+Header: ""
+Cookie: ""
+follow_redirects: False
+expression: |
+      r.status_code == 200 and 'PHP Version' in text and ('phpinfo()' in text or 'PHP Extension' in text)

@@ -1,0 +1,8 @@
+name: fp-SpringBoot-Actuator-get
+method: GET
+path: ['/actuator','/actuator/health','/actuator/env']
+Header: ""
+Cookie: ""
+follow_redirects: False
+expression: |
+      r.status_code == 200 and (('"_links"' in text and 'health' in text and 'actuator' in text) or '"status":"UP"' in text or 'management.endpoints.web' in text)

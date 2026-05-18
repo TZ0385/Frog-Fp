@@ -1,93 +1,115 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 # coding: utf-8
-import subprocess
+
+from __future__ import print_function
+
+import json
 import os
-import simplejson
+import subprocess
+import tempfile
 import time
+
 import config
 
-#获取时间戳
+try:
+    import simplejson
+except Exception:  # pragma: no cover
+    simplejson = None
+
+
 def gettime():
-	t = time.strftime("%m-%d_%H-%M-%S", time.localtime())
-	return str(t)
+    return str(time.strftime("%m-%d_%H-%M-%S", time.localtime()))
 
-#写入
-def wFile(file,str):
-	tn = gettime()
-	if ":" in file:
-		file = file.replace(":","_")
-	try:
-		f = open("tmp/history/"+file + "_" + tn +".txt",'a')
-		f.write(str)
-		f.write('\n')
-	finally:
-		f.close()
 
-def rad_crawler(rad_bin,target):
-	uList = []
-	name = target.split("://")[1]
-	try:
-		name = name.split("/")[0]
-	except:
-		pass
-	try:
-		os.remove("tmp/rad_output.json")
-	except:
-		pass
-	cmd = ["./rad/"+rad_bin, "-t", target, "-json", "tmp/rad_output.json", "--no-banner","-c","rad/rad_config.yml"]
-	print('\nCrawling '+target+"...")
-	try:
-		output = subprocess.check_output(cmd, timeout=config.crawler_timeout)
-	except Exception as e:
-		#print(e)
-		if "time out" in str(e):
-			print("crawling timeout...")
-			pass
-		else:
-			print(e)
-			return uList
-	
-	#print("Finished")
-	file_err = False
-	with open("tmp/rad_output.json") as f:
-		try:
-			result_json = simplejson.load(f)
-		except:
-			file_err = True
-			pass
-	if file_err == True:
-		with open("tmp/rad_output.json") as f:
-			try:
-				result_json = simplejson.loads(f.read()+"]")
-			except:
-				print("json解析失败")
-				return uList
+def wFile(file, text):
+    if not os.path.isdir("tmp/history"):
+        os.makedirs("tmp/history")
+    safe_name = file.replace(":", "_").replace("/", "_")
+    path = os.path.join("tmp", "history", safe_name + "_" + gettime() + ".txt")
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(text)
+        fh.write("\n")
 
-	for u in result_json:
-		url_split = []
-		url_list = []
-		try:
-			urls = u['URL']
-			if "?" in urls:
-				urls = urls.split("?")[0]
-			url_split.append(urls.split("://")[0])
-			for ul in range(len((urls.split("://")[1]).split("/"))):
-				url_split.append(urls.split("://")[1].split("/")[ul])
-				if ul == 3:
-					break
-			url = url_split[0]+"://" + url_split[1]
-			url_list.append(url)
-			if len(url_split) > 2:
-				for i in range(len(url_split)-2):
-					i = i + 2
-					if url_split[i] == "":
-						break
-					url = url +"/"+ url_split[i]
-					url_list.append(url)
-			uList.extend(url_list)
-		except:
-			continue
-	uList = list(set(uList))
-	for url0 in uList:
-		wFile(name,url0)
-	return uList
+
+def _load_rad_json(path):
+    with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+        content = fh.read().strip()
+    if not content:
+        return []
+    loaders = [json.loads]
+    if simplejson is not None:
+        loaders.insert(0, simplejson.loads)
+    for loader in loaders:
+        try:
+            return loader(content)
+        except Exception:
+            try:
+                return loader(content + "]")
+            except Exception:
+                continue
+    print("json解析失败")
+    return []
+
+
+def _expand_url(url):
+    if "?" in url:
+        url = url.split("?", 1)[0]
+    if "://" not in url:
+        return []
+    scheme, rest = url.split("://", 1)
+    parts = rest.split("/")
+    host = parts[0]
+    results = [scheme + "://" + host]
+    current = results[0]
+    for part in parts[1:4]:
+        if not part:
+            break
+        current = current.rstrip("/") + "/" + part
+        results.append(current)
+    return results
+
+
+def rad_crawler(rad_bin, target):
+    results = []
+    if not os.path.isdir("tmp"):
+        os.makedirs("tmp")
+    name = target.split("://", 1)[1].split("/", 1)[0] if "://" in target else target
+    fd, output_path = tempfile.mkstemp(prefix="rad_", suffix=".json", dir="tmp")
+    os.close(fd)
+    try:
+        os.remove(output_path)
+    except OSError:
+        pass
+    cmd = ["./rad/" + rad_bin, "-t", target, "-json", output_path, "--no-banner", "-c", "rad/rad_config.yml"]
+    print("\nCrawling " + target + "...")
+    try:
+        subprocess.check_output(cmd, timeout=config.crawler_timeout)
+    except subprocess.TimeoutExpired:
+        print("crawling timeout...")
+    except Exception as exc:
+        print(exc)
+        try:
+            os.remove(output_path)
+        except OSError:
+            pass
+        return results
+
+    if not os.path.exists(output_path):
+        return results
+    result_json = _load_rad_json(output_path)
+    try:
+        os.remove(output_path)
+    except OSError:
+        pass
+
+    for item in result_json:
+        try:
+            url = item.get("URL", "")
+        except AttributeError:
+            continue
+        for expanded in _expand_url(url):
+            if expanded not in results:
+                results.append(expanded)
+    for url in results:
+        wFile(name, url)
+    return results

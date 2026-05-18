@@ -1,0 +1,8 @@
+name: fp-Kubernetes-Dashboard-get
+method: GET
+path: ['/','/api/v1/csrftoken/login']
+Header: ""
+Cookie: ""
+follow_redirects: True
+expression: |
+      'Kubernetes Dashboard' in text or 'kubernetes-dashboard' in text

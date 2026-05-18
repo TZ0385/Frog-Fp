@@ -1,0 +1,8 @@
+name: fp-Prometheus-get
+method: GET
+path: ['/','/graph','/status']
+Header: ""
+Cookie: ""
+follow_redirects: True
+expression: |
+      '<title>Prometheus' in text or 'Prometheus Time Series Collection' in text or ('prometheus' in text.lower() and 'query' in text.lower() and 'graph' in text.lower())

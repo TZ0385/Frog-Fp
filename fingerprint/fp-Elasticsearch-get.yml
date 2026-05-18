@@ -1,0 +1,8 @@
+name: fp-Elasticsearch-get
+method: GET
+path: ['/']
+Header: ""
+Cookie: ""
+follow_redirects: False
+expression: |
+      r.status_code == 200 and 'cluster_name' in text and 'You Know, for Search' in text

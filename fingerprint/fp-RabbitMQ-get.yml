@@ -1,0 +1,8 @@
+name: fp-RabbitMQ-get
+method: GET
+path: ['/','/api/overview']
+Header: ""
+Cookie: ""
+follow_redirects: True
+expression: |
+      '<title>RabbitMQ Management</title>' in text or ('rabbitmq_version' in text and 'management_version' in text)

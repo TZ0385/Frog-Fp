@@ -1,0 +1,17 @@
+name: fp-Grafana-get
+method: GET
+path: ['/','/login']
+Header: ""
+Cookie: ""
+follow_redirects: True
+logic: any
+matches:
+  - type: title
+    contains: Grafana
+    case_sensitive: False
+  - type: body
+    contains: grafana-app
+    case_sensitive: False
+  - type: body
+    contains: public/build/grafana
+    case_sensitive: False

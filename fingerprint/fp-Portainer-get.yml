@@ -1,0 +1,8 @@
+name: fp-Portainer-get
+method: GET
+path: ['/','/#!/auth','/api/status']
+Header: ""
+Cookie: ""
+follow_redirects: True
+expression: |
+      '<title>Portainer' in text or 'portainer.update' in text.lower() or ('Portainer' in text and 'Docker' in text)
